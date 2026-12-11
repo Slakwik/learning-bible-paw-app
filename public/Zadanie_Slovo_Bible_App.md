@@ -86,3 +86,17 @@
 2. Запустите `npx @bubblewrap/cli init --manifest=https://<ваш-домен>/manifest.webmanifest`.
 3. Соберите APK командой `npx @bubblewrap/cli build`.
 4. Для проверки на телефоне включите установку из неизвестных источников и установите `app-release-signed.apk` через `adb install` или файловый менеджер.
+
+
+---
+
+## 6. Автоматическая публикация через GitHub Actions (без команд на сервере)
+
+В проекте уже настроен готовый workflow `.github/workflows/deploy-pages.yml`.
+
+### Как включить автосборку за 3 шага:
+1. Создайте репозиторий на GitHub (например, `slovo-bible-app`) и загрузите туда все файлы этого проекта (включая скрытую папку `.github/workflows/deploy-pages.yml`).
+2. Откройте в репозитории **Settings → Pages** и в разделе **Build and deployment → Source** выберите **GitHub Actions**.
+3. После любого изменения кода (push в ветку `main` или `master`) GitHub сам установит пакеты, соберёт `dist/` с правильным адресом сайта и опубликует готовое приложение.
+
+Если вы привяжете свой домен в **Settings → Pages → Custom domain**, добавьте его также в **Firebase Console → Authentication → Settings → Authorized domains** для проекта `bible-learning-b4b4d`.

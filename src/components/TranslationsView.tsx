@@ -2,6 +2,7 @@ import React from 'react';
 import { Check, Download, HardDrive, Trash2, Columns2, AlertCircle, FileText } from 'lucide-react';
 import { TRANSLATION_CATALOG } from '../data/translations';
 import { DownloadedTranslationInfo } from '../types/bible';
+import { assetUrl } from '../utils/assetUrl';
 import { PWAInstallButton } from './PWAInstallBanner';
 
 interface TranslationsViewProps {
@@ -66,7 +67,7 @@ export const TranslationsView: React.FC<TranslationsViewProps> = ({
         </div>
         <div className="flex flex-wrap items-center gap-3 shrink-0">
           <a
-            href="/Zadanie_Slovo_Bible_App.md"
+            href={assetUrl('/Zadanie_Slovo_Bible_App.md')}
             download="Zadanie_Slovo_Bible_App.md"
             className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-xl bg-[#D4A553] text-[#0B0D10] text-sm font-semibold hover:bg-[#E2B768] transition-colors whitespace-nowrap shrink-0"
           >

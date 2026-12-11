@@ -54,6 +54,7 @@ import {
   saveLocalLessonAnswers,
 } from '../services/lessonService';
 import { PlanProgress, ReadingPlan } from '../types/bible';
+import { assetUrl } from '../utils/assetUrl';
 import { PWAInstallButton } from './PWAInstallBanner';
 
 interface LessonsViewProps {
@@ -720,7 +721,7 @@ export const LessonsView: React.FC<LessonsViewProps> = ({
         <div className="lg:col-span-5 relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#13171D] min-h-[240px] lg:min-h-full flex flex-col justify-end">
           {!heroError ? (
             <img
-              src="/src/assets/images/hero_sanctuary_1797019593300.jpg"
+              src={assetUrl('/src/assets/images/hero_sanctuary_1797019593300.jpg')}
               alt="Раскрытое Писание при свечах"
               referrerPolicy="no-referrer"
               onError={() => setHeroError(true)}
@@ -1029,7 +1030,7 @@ export const LessonsView: React.FC<LessonsViewProps> = ({
                 <div className="relative h-44 overflow-hidden bg-[#191E26]">
                   {!planImgErrors[plan.id] ? (
                     <img
-                      src={plan.image}
+                      src={assetUrl(plan.image)}
                       alt={plan.title}
                       referrerPolicy="no-referrer"
                       onError={() => setPlanImgErrors((prev) => ({ ...prev, [plan.id]: true }))}

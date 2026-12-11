@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { BookOpen } from 'lucide-react';
+import { assetUrl } from '../utils/assetUrl';
 
 interface BrandMarkProps {
   size?: 'sm' | 'md' | 'lg';
@@ -28,7 +29,7 @@ export const BrandMark: React.FC<BrandMarkProps> = ({ size = 'sm' }) => {
 
   return (
     <img
-      src="/src/assets/images/brand_logo_1797019593112.jpg"
+      src={assetUrl('/src/assets/images/brand_logo_1797019593112.jpg')}
       alt="Логотип Слово"
       referrerPolicy="no-referrer"
       onError={() => setImgError(true)}
