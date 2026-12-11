@@ -108,6 +108,7 @@ export interface ParsedReference {
   chapter: number;
   verseStart?: number;
   verseEnd?: number;
+  endChapter?: number;
 }
 
 export interface SearchHit {

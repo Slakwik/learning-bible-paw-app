@@ -266,6 +266,7 @@ export default function App() {
       {activeTab === 'today' && (
         <LessonsView
           lastLocation={location}
+          primaryTranslation={settings.primaryTranslation}
           planProgress={planProgress}
           onOpenChapter={(b, c, v) => navigateReader(b, c, v)}
           onSelectPlanDay={handleOpenChapterFromPlan}

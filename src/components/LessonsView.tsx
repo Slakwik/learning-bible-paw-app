@@ -15,7 +15,7 @@ import {
   Search,
   Users,
 } from 'lucide-react';
-import { formatVerseRef, getBookById, parseVerseReference } from '../data/books';
+import { extractBibleReferences, formatVerseRef, getBookById, parseVerseReference } from '../data/books';
 import {
   COURSES_CATALOG,
   CourseMeta,
@@ -53,12 +53,14 @@ import {
   ParsedLessonContent,
   saveLocalLessonAnswers,
 } from '../services/lessonService';
-import { PlanProgress, ReadingPlan } from '../types/bible';
+import { ParsedReference, PlanProgress, ReadingPlan } from '../types/bible';
 import { assetUrl } from '../utils/assetUrl';
 import { PWAInstallButton } from './PWAInstallBanner';
+import { VerseQuickViewModal } from './VerseQuickViewModal';
 
 interface LessonsViewProps {
   lastLocation: { book: number; chapter: number };
+  primaryTranslation: string;
   planProgress: Record<string, PlanProgress>;
   onOpenChapter: (book: number, chapter: number, highlightVerse?: number) => void;
   onSelectPlanDay: (plan: ReadingPlan, dayNumber: number) => void;
@@ -74,30 +76,60 @@ const DAILY_VERSE_POOL = [
   { b: 43, c: 14, v: 27 },
 ];
 
-function renderInlineMarkdown(text: string): React.ReactNode {
-  // Safely render **bold** and *italic* without raw HTML injection
+type RefClickHandler = (label: string, parsed: ParsedReference) => void;
+
+function renderTextWithRefs(text: string, onRefClick?: RefClickHandler): React.ReactNode {
+  if (!onRefClick) return text;
+  const segments = extractBibleReferences(text);
+  if (segments.length === 1 && segments[0].type === 'text') return text;
+
+  return segments.map((seg, idx) => {
+    if (seg.type === 'text') {
+      return <React.Fragment key={idx}>{seg.value}</React.Fragment>;
+    }
+    return (
+      <button
+        key={idx}
+        type="button"
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          onRefClick(seg.value, seg.parsed);
+        }}
+        title={`Прочитать ${seg.value}`}
+        className="inline text-[#E4B866] hover:text-[#F4D18C] underline decoration-[#D4A553]/45 hover:decoration-[#D4A553] underline-offset-[3px] font-medium transition-colors cursor-pointer text-left"
+      >
+        {seg.value}
+      </button>
+    );
+  });
+}
+
+function renderInlineMarkdown(text: string, onRefClick?: RefClickHandler): React.ReactNode {
+  // Safely render **bold**, *italic*, and clickable Bible references without raw HTML injection
   const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
   return parts.map((part, idx) => {
     if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
       return (
         <strong key={idx} className="font-semibold text-[#F4F1EA]">
-          {part.slice(2, -2)}
+          {renderTextWithRefs(part.slice(2, -2), onRefClick)}
         </strong>
       );
     }
     if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
       return (
         <em key={idx} className="italic text-[#EDE8DF]">
-          {part.slice(1, -1)}
+          {renderTextWithRefs(part.slice(1, -1), onRefClick)}
         </em>
       );
     }
-    return <React.Fragment key={idx}>{part}</React.Fragment>;
+    return <React.Fragment key={idx}>{renderTextWithRefs(part, onRefClick)}</React.Fragment>;
   });
 }
 
 export const LessonsView: React.FC<LessonsViewProps> = ({
   lastLocation,
+  primaryTranslation,
   planProgress,
   onOpenChapter,
   onSelectPlanDay,
@@ -114,6 +146,7 @@ export const LessonsView: React.FC<LessonsViewProps> = ({
   const [lessonContent, setLessonContent] = useState<ParsedLessonContent | null>(null);
   const [lessonLoading, setLessonLoading] = useState(false);
   const [lessonError, setLessonError] = useState<string | null>(null);
+  const [quickRef, setQuickRef] = useState<{ label: string; parsed: ParsedReference } | null>(null);
 
   // Answers state
   const [currentAnswers, setCurrentAnswers] = useState<Record<string, string>>({});
@@ -380,8 +413,11 @@ export const LessonsView: React.FC<LessonsViewProps> = ({
     const courseMeta = getCourseMeta(activeLessonMeta.course);
 
     // Parse Bible reference from lesson header if possible
-    const firstRefToken = activeLessonMeta.reference.split(/[,;–-]/)[0]?.trim() || '';
+    const firstRefToken = activeLessonMeta.reference.split(/[,;]/)[0]?.trim() || '';
     const parsedRef = parseVerseReference(firstRefToken);
+    const handleOpenQuickRef: RefClickHandler = (label, parsed) => {
+      setQuickRef({ label, parsed });
+    };
 
     const activeClassObj = activeClassId ? myClasses.find((c) => c.id === activeClassId) : null;
 
@@ -393,6 +429,7 @@ export const LessonsView: React.FC<LessonsViewProps> = ({
             onClick={() => {
               setActiveLessonMeta(null);
               setLessonContent(null);
+              setQuickRef(null);
             }}
             className="inline-flex items-center gap-2 min-h-[40px] px-3.5 rounded-xl bg-[#13171D] border border-white/[0.08] text-xs font-medium text-zinc-200 hover:text-white cursor-pointer"
           >
@@ -421,7 +458,17 @@ export const LessonsView: React.FC<LessonsViewProps> = ({
             {activeLessonMeta.reference && (
               <>
                 <span aria-hidden="true">·</span>
-                <span className="text-[#D4A553] font-medium">{activeLessonMeta.reference}</span>
+                {parsedRef ? (
+                  <button
+                    type="button"
+                    onClick={() => handleOpenQuickRef(activeLessonMeta.reference, parsedRef)}
+                    className="text-[#D4A553] hover:text-[#F0CA82] underline decoration-[#D4A553]/45 underline-offset-[3px] font-medium cursor-pointer"
+                  >
+                    {activeLessonMeta.reference}
+                  </button>
+                ) : (
+                  <span className="text-[#D4A553] font-medium">{activeLessonMeta.reference}</span>
+                )}
               </>
             )}
           </div>
@@ -437,14 +484,22 @@ export const LessonsView: React.FC<LessonsViewProps> = ({
           )}
 
           {parsedRef && (
-            <div className="pt-1">
+            <div className="pt-1 flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
-                onClick={() => onOpenChapter(parsedRef.book, parsedRef.chapter, parsedRef.verseStart)}
+                onClick={() => handleOpenQuickRef(activeLessonMeta.reference, parsedRef)}
                 className="inline-flex items-center gap-2 min-h-[40px] px-4 rounded-xl bg-[#D4A553] text-[#0B0D10] text-xs font-semibold hover:bg-[#E2B768] transition-colors cursor-pointer"
               >
                 <BookOpen className="w-4 h-4" />
-                <span>Открыть {activeLessonMeta.reference} в Библии</span>
+                <span>Читать {activeLessonMeta.reference}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onOpenChapter(parsedRef.book, parsedRef.chapter, parsedRef.verseStart)}
+                className="inline-flex items-center gap-2 min-h-[40px] px-4 rounded-xl bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.08] text-xs font-medium text-[#F4F1EA] transition-colors cursor-pointer"
+              >
+                <span>Открыть в Писании</span>
               </button>
             </div>
           )}
@@ -468,14 +523,14 @@ export const LessonsView: React.FC<LessonsViewProps> = ({
               if (block.type === 'h2') {
                 return (
                   <h2 key={i} className="font-serif text-2xl font-medium text-[#F4F1EA] pt-4">
-                    {block.text}
+                    {renderInlineMarkdown(block.text, handleOpenQuickRef)}
                   </h2>
                 );
               }
               if (block.type === 'h3') {
                 return (
                   <h3 key={i} className="font-serif text-xl font-medium text-[#E8DFD0] pt-2">
-                    {block.text}
+                    {renderInlineMarkdown(block.text, handleOpenQuickRef)}
                   </h3>
                 );
               }
@@ -485,7 +540,7 @@ export const LessonsView: React.FC<LessonsViewProps> = ({
                     key={i}
                     className="rounded-2xl bg-[#13171D] border border-[#D4A553]/25 p-5 font-serif italic text-base sm:text-lg leading-relaxed text-[#EDE8DF]"
                   >
-                    {renderInlineMarkdown(block.text)}
+                    {renderInlineMarkdown(block.text, handleOpenQuickRef)}
                   </blockquote>
                 );
               }
@@ -493,7 +548,7 @@ export const LessonsView: React.FC<LessonsViewProps> = ({
                 return (
                   <ul key={i} className="space-y-2 pl-5 list-disc text-base leading-relaxed text-[#D8D3C8]">
                     {block.items.map((item, idx) => (
-                      <li key={idx}>{renderInlineMarkdown(item)}</li>
+                      <li key={idx}>{renderInlineMarkdown(item, handleOpenQuickRef)}</li>
                     ))}
                   </ul>
                 );
@@ -509,7 +564,7 @@ export const LessonsView: React.FC<LessonsViewProps> = ({
                       htmlFor={`lesson-q-${block.id}`}
                       className="block text-sm sm:text-base font-medium text-[#F4F1EA] leading-snug"
                     >
-                      {block.label}
+                      {renderInlineMarkdown(block.label, handleOpenQuickRef)}
                     </label>
                     <textarea
                       id={`lesson-q-${block.id}`}
@@ -524,7 +579,7 @@ export const LessonsView: React.FC<LessonsViewProps> = ({
               }
               return (
                 <p key={i} className="font-serif text-[17px] leading-[1.78] text-[#DED9CE]">
-                  {renderInlineMarkdown(block.text)}
+                  {renderInlineMarkdown(block.text, handleOpenQuickRef)}
                 </p>
               );
             })}
@@ -561,6 +616,16 @@ export const LessonsView: React.FC<LessonsViewProps> = ({
             </div>
           </article>
         ) : null}
+
+        {quickRef && (
+          <VerseQuickViewModal
+            referenceLabel={quickRef.label}
+            parsed={quickRef.parsed}
+            defaultTranslation={primaryTranslation}
+            onClose={() => setQuickRef(null)}
+            onOpenInReader={onOpenChapter}
+          />
+        )}
       </div>
     );
   }
