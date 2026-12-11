@@ -1,0 +1,6 @@
+{
+  "name": "Слово — Изучение Библии",
+  "description": "Современное приложение для чтения и изучения Библии с тёмной темой, быстрым поиском по стихам, системой заметок, планами чтения и офлайн-переводами.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

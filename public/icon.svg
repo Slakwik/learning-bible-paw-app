@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="108" fill="#0B0D10"/>
+  <defs>
+    <linearGradient id="goldGrad" x1="128" y1="120" x2="384" y2="392" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E8C67A"/>
+      <stop offset="55%" stop-color="#D4A553"/>
+      <stop offset="100%" stop-color="#9A7130"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="38%" r="36%">
+      <stop offset="0%" stop-color="#D4A553" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#0B0D10" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="108" fill="url(#glow)"/>
+  <g stroke="url(#goldGrad)" stroke-width="14" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M256 176v184"/>
+    <path d="M256 192c-30-26-74-38-114-38v162c40 0 84 12 114 38"/>
+    <path d="M256 192c30-26 74-38 114-38v162c-40 0-84 12-114 38"/>
+    <path d="M118 184v154c38 2 84 14 138 40"/>
+    <path d="M394 184v154c-38 2-84 14-138 40"/>
+  </g>
+  <g stroke="#E8C67A" stroke-width="5" stroke-linecap="round" opacity="0.75">
+    <line x1="256" y1="114" x2="256" y2="150"/>
+    <line x1="216" y1="126" x2="236" y2="156"/>
+    <line x1="296" y1="126" x2="276" y2="156"/>
+  </g>
+</svg>
